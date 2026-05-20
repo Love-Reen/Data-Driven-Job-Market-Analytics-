@@ -1,17 +1,6 @@
 # Data-Driven Job Market Analytics Platform
 ![Project Banner](Images/Project_banner.png)
-### DSPT-12
 
-**Project Date:** February 2026  
-
-## Team Members
-- Kigen Tuwei
-- Kelvin Sesery
-- Ray Onsongo 
-- Kennedy Wamwati  
-- Victor Wasunna
-
----
 
 ## Project Overview
 
