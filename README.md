@@ -1,139 +1,127 @@
-# Data-Driven Job Market Analytics Platform
-![Project Banner](Images/Project_banner.png)
+# Data-Driven Job Market Analytics
 
+![Project banner](images/project_banner.png)
 
-## Project Overview
+A job market intelligence system built on about 9,900 real job postings. It cleans and explores the postings and engineers features from their text, location, company and timing. It then trains a model that classifies a posting into one of **23 job categories**. The final model is a voting ensemble with **65.0% accuracy**, against an 11.4% baseline. It is deployed as a **Streamlit app**.
 
-The Job Market Intelligence System is designed to address the fragmented and opaque nature of today’s job market by transforming raw job posting data into actionable, real-time insights for job seekers, HR professionals, and educators. By analyzing English-language technical and professional job postings, the system identifies in-demand and declining skills, maps geographic hiring hotspots, benchmarks salaries by role and experience, and classifies emerging job trends. Its goal is to reduce information overload for job seekers, improve competitive hiring and compensation alignment for recruiters, and enable data-driven curriculum updates for educational institutions. Success will be measured through strong technical performance, such as over 80% job classification `accuracy` and salary prediction `MAE` below $15,000, alongside the delivery of clear, practical insights that support smarter career, hiring, and educational decisions. The Dataset used is [Download the dataset](https://www.kaggle.com/datasets/techsalerator/job-posting-data-in-kenya).
-
-## 1. Business Problem
-
-The modern job market operates in a fragmented and opaque environment where critical information about skill demand, compensation benchmarks, and geographic opportunities is scattered across thousands of job postings. This lack of centralized, data-driven insight creates inefficiencies for **job seekers** making career decisions, **HR professionals** competing for talent, and **educational institutions** attempting to align curricula with market needs. Without a unified intelligence system, stakeholders rely on incomplete or outdated information, leading to misaligned skills, uncompetitive salary offers, prolonged hiring cycles, and graduates entering the workforce unprepared for current demand. 
-
-Some of the **business objectives** are;
-- Develop a centralized Job Market Intelligence System that transforms raw job posting data into structured, actionable insights.
-- Identify high-demand and declining technical skills to guide career development and curriculum updates.
-- Map geographic hiring trends to highlight opportunity hotspots and regional demand shifts.
-- Provide data-driven salary benchmarking by role, experience level, and location to improve compensation alignment.
-- Classify job postings and detect emerging roles to support strategic workforce and educational planning.
+**Skills shown:** data cleaning and JSON parsing · EDA · feature engineering (text, geographic, temporal, interaction) · TF-IDF · multi-class classification · class-imbalance handling · hyperparameter tuning · ensembles · Streamlit deployment
 
 ---
 
-## 2. Data Understanding
-This project follows the **CRISP-DM (Cross Industry Standard Process for Data Mining)** framework to ensure a structured and rigorous data science workflow.
+## Business problem
 
-**Data Source:** 
+Information about skill demand, pay and where the jobs are is scattered across thousands of postings. That makes it hard for three groups to act:
 
-The data was obtained from **Kaggle**, [The dataset](https://www.kaggle.com/datasets/techsalerator/job-posting-data-in-kenya). Techsalerator's Job Openings Data for Kenya provides a detailed and valuable overview of job opportunities across various sectors in Kenya. This dataset consolidates and categorizes job-related information from multiple sources, including company websites, job boards, and recruitment agencies, offering key insights into the Kenyan labor market.
+- **Job seekers** choosing what to learn and where to apply
+- **HR teams** benchmarking roles and salaries against competitors
+- **Educators** keeping curricula in line with what employers want
 
-**Dataset Overview:**
+This project turns raw postings into structured insight and automates job categorisation for recruiters.
 
-The dataset contains 9,919 job postings collected between February and September 2024, with 21 features describing job titles, descriptions, locations, seniority levels, contract types, salary information, and standardized occupational classifications. Most critical columns such as Job Opening Title (100%), Description (98.9%), Location (95.9%), and Seniority (100%) are highly complete, providing strong analytical reliability.
+**Success criteria:** job category classification well above baseline, plus clear and practical market insights.
 
-The dataset is predominantly text-based, making it highly suitable for:
-- Skill extraction and demand analysis
-- Job classification modeling
-- Geographic opportunity mapping
-- Market trend analysis
+## Data
 
-**Data Quality Assesment:**
+- **Source:** [Techsalerator Job Openings Data](https://www.kaggle.com/datasets/techsalerator/job-posting-data-in-kenya) on Kaggle
+- **Size:** 9,919 postings × 21 columns, collected February to September 2024
+- **Coverage:** the Kaggle listing is titled *Kenya*, but the postings span 64 countries. They are led by the United States (2,450), India (1,456) and Germany (969). No Kenyan postings are present.
+- **Key fields:** job title, description, location (JSON), seniority, category, salary (JSON), contract type, O*NET occupation codes
 
-The dataset demonstrates strong completeness in core descriptive fields and is well-suited for NLP-driven skill analysis and job market intelligence. Moderate preprocessing is required for JSON parsing, categorical normalization, and handling sparse salary data before advanced modeling.
+**Data quality:** `Ticker` was 100% empty and was dropped. `Category` was 94% empty. Location and salary were nested JSON that needed parsing. Salary was sparse. Core fields (title, description, seniority) were 95–100% complete.
 
-Some of the data quality highlights are;
-- `Ticker:` 100% missing, we removed it from analysis.
-- `Category` 94% missing
-- `Salary(JSON)` Structured but requires parsing
-- `Location(JSON)` Requires parsing
+**Cleaning steps:** drop empty columns → parse JSON location and salary → handle missing values → convert dates → standardise categories and text → create base features.
 
-**Data Cleaning:**
+## Exploratory analysis
 
-From our observaions, we noted that there were issues we needed to tackle so as to get the data ready for modelling. We decided to tackle the issues in this order;
-- Drop completely empty columns
-- Parse JSON columns (Location and Salary Data)
-- Handle missing values
-- Convert date columns
-- Clean categorical/text data
-- Create new features for the model
+![Countries and continents](images/countries_and_continents.png)
 
----
+- **Geography:** Europe (33%), North America (32%) and Asia (26%) make up over 90% of postings. The US is the largest single country.
+- **Roles:** engineering, management and internships are the most common categories. 1,650 postings have no category.
+- **Seniority:** 80% of postings are for individual contributors. Director and executive roles are under 2%.
+- **Timing:** postings peak midweek (Wednesday) and drop sharply at weekends. The median posting stays live for 27 days.
 
-## 3. Feature Engineering
+![Top job categories](images/top_categories.png)
 
-This project implements a structured and systematic feature engineering pipeline designed to transform raw job posting data into a model-ready dataset. Following initial exploratory analysis, inconsistencies in categorical fields, particularly within the `Category_list column`, were identified and corrected. Entries stored as malformed strings, empty values, invalid JSON-like structures, or placeholder categories such as “unknown” were standardized to ensure clean and reliable categorical extraction.
+| Seniority mix | Average salary by seniority |
+|---|---|
+| ![Seniority](images/seniority.png) | ![Salary by seniority](images/salary_by_seniority.png) |
 
-Text-based feature engineering was applied to the `Description` column to extract interpretable and lightweight numerical signals before introducing advanced NLP techniques. These engineered features capture description length and complexity, detect requirement-related language, identify educational qualifications, and convert recurring textual patterns into structured indicators. This approach preserves interpretability while improving predictive potential.
+## Feature engineering
 
-Geographical features were engineered to capture broader regional trends without inflating dimensionality. Since country and state fields often exhibit high cardinality, direct encoding would introduce sparsity and overfitting risk. Instead, geographic attributes were grouped, rare categories were handled appropriately, and binary indicators were constructed to reflect meaningful regional patterns.
+17 model features, built in five groups:
 
-Company-level features were aggregated to address the high-cardinality nature of raw company names. Rather than encoding each company individually, posting frequency and dominance metrics were computed to capture organizational scale and hiring intensity. This enables the model to learn from company behavior without introducing excessive categorical expansion.
+| Group | Examples |
+|---|---|
+| Text | description word and character counts, requirement and education keywords, TF-IDF (100 terms) |
+| Geographic | grouped country and region indicators, `is_us` |
+| Company | posting frequency and company size (avoids high-cardinality encoding) |
+| Temporal | quarter, weekday or weekend, posting duration |
+| Interaction | `seniority_company_interaction`, `technical_us_interaction`, `desc_length_category_interaction` |
 
-Temporal features were extracted from job posting timestamps to model seasonal, weekly, and recency-related trends. These include quarter-based hiring cycles, weekday versus weekend activity, and time-based signals reflecting hiring urgency. By transforming raw timestamps into structured features, the model can leverage behavioral patterns in job posting activity.
+## Modelling
 
-Composite features were constructed to capture higher-order interactions between seniority, job categories, title indicators, and company context. These interaction features quantify role complexity, technical specialization, and seniority-function relationships, providing richer representations beyond isolated variables.
+The main task is classifying each posting into 23 job categories, using 7,845 training samples.
 
-Finally, the modeling pipeline organizes engineered features into logical groups, dynamically selects available predictors, defines balanced target variables, and prepares the dataset for training through encoding and scaling. This structured approach ensures flexibility, scalability, and reproducibility while aligning modeling strategies with the project’s business objectives.
+| Model | Test accuracy |
+|---|---|
+| Dummy (stratified) baseline | 11.4% |
+| Logistic Regression (one-vs-rest) | 54.5% |
+| Random Forest | 58.9% |
+| XGBoost | 60.0% |
+| XGBoost, tuned with class weights and TF-IDF | 64.1% |
+| **Voting ensemble (final)** | **65.0%** |
 
----
+These steps helped: inverse-frequency class weights, richer text features, interaction features and randomised hyperparameter search (`max_depth=8`, `n_estimators=300`, `learning_rate=0.2`). Stacking hurt accuracy (43.5%) and was dropped. Five-fold cross-validation on the tuned XGBoost gave 63.9% ± 0.8%, so performance is stable.
 
-## 4. Modelling
+![Model comparison](images/model_comparison.png)
 
-The primary modeling objective was **Job Category Classification**, a 23-class multi-class classification task designed to automate job categorization for recruiters. Additional supervised tasks included Seniority Level Prediction, US Job Prediction (binary), and Full-Time Job Prediction (binary). Multiple algorithms were evaluated across these tasks, including Random Forest, Logistic Regression (One-vs-Rest), XGBoost, Gradient Boosting, SVM, and Neural Networks.
+**Most important features:** seniority level, number of categories, technical-category flag, description length and US location.
 
-A `Dummy Stratified Classifier` established a baseline accuracy of 11.37%, reflecting random class distribution performance. Initial models significantly outperformed this baseline. Random Forest achieved 58.87% accuracy, Logistic Regression reached 54.49%, and XGBoost performed best among the initial models at 60.04% accuracy with stable 5-fold cross-validation (mean ≈ 59.4%).
+![Feature importance](images/feature_importance.png)
 
-To improve performance further, several enhancement strategies were implemented:
-- Class imbalance handling using inverse-frequency class weights
-- Enhanced text feature engineering
-- Creation of interaction (composite) features
-- Model stacking
-- Hyperparameter tuning
+## Deployment: Streamlit app
 
-Feature engineering expanded the dataset from 9 to 12 structured features, including interaction terms such as   `seniority_company_interaction`, `technical_us_interaction`, and `desc_length_category_interaction`. Although stacking did not improve results (**accuracy dropped to 43.48%**), enhanced XGBoost improved performance to 61.26% accuracy.
+A user enters a job title and description, and optionally skills and years of experience. The app returns:
+- the predicted job category, with the top five ranked by confidence
+- an estimated seniority level
+- the category distribution, for context
 
-Further optimization introduced **TF-IDF** features (100 terms) and additional keyword indicators, increasing the feature space to **17 total features**. Hyperparameter tuning via randomized search optimized XGBoost parameters (e.g., max_depth=8, n_estimators=300, learning_rate=0.2), raising performance to **64.07% accuracy**.
+```bash
+pip install -r requirements.txt
+cd app
+streamlit run job_predictor_app.py
+```
 
-A final lightweight **Voting Ensemble** combining optimized models achieved the best performance at **65.04% accuracy**, representing a **+470% improvement** over baseline and an **+8% improvement** over the original XGBoost model.
+## Repository structure
 
-### 5.1 Model Evaluation & Selection
-Model performance was evaluated using Accuracy, Precision, Recall, F1-score, and 5-fold cross-validation to ensure generalization. The final comparison showed:
+```
+├── app/
+│   ├── job_predictor_app.py        # Streamlit job category predictor
+│   ├── job_market_predictor.py     # Streamlit market insights app
+│   └── ensemble_predictions.csv    # ensemble outputs the app calibrates against
+├── data/
+│   ├── raw/Job_Posting_data.csv
+│   └── processed/Job_Posting_cleaned.csv
+├── images/                         # charts used in this README
+├── models/
+│   └── job_category_classifier_final.pkl
+├── notebooks/
+│   └── Job_Postings_Project.ipynb  # full CRISP-DM workflow
+├── reports/
+│   └── Job_Postings_Project.pdf    # notebook export
+├── requirements.txt
+└── LICENSE
+```
 
-- Dummy Baseline: 11.37%
-- Random Forest: 58.87%
-- Logistic Regression: 54.49%
-- XGBoost (Original): 60.04%
-- XGBoost (Optimized): 64.07%
-- **Voting Ensemble: 65.04% (Best)**
+To re-run the notebook, open it from the `notebooks/` folder. Its paths are relative to that folder.
 
-Cross-validation for the optimized XGBoost model yielded a mean accuracy of 63.93% (±0.0075), indicating stable performance across folds.
+## Limitations and next steps
 
-Feature importance analysis revealed that the most influential predictors were:
+- At 65%, the model is useful for triage but not for fully automatic labelling. Some categories overlap heavily, such as engineering and software development.
+- Salary data is sparse, so salary benchmarking is indicative only.
+- 17% of postings have no category, which limits what the model can learn.
+- **Next:** transformer-based text embeddings in place of TF-IDF, multi-label classification for postings with several categories, and salary prediction once more salary data is available.
 
-- `seniority_level`
-- `num_categories`
-- `has_technical_category`
-- Description length features (`desc_word_count`, `desc_char_count`)
-- Geographic indicator (`is_us`)
-- Company size and interaction features
+## Author
 
-The Voting Ensemble was selected as the final model due to its highest overall accuracy and balanced precision-recall tradeoff. The final model:
-- Uses**17 engineered features**
-- Predicts across **23 job categories**
-- Trained on **7,845 samples**
-- Achieved **65.04% test accuracy**
-
-## 5. Deployment
-The final job category predictor was embedded directly into a user-friendly Streamlit application so that it can be used in real-world recruitment and HR workflows. The goal of deployment is to make job classification practical for recruiters, hiring managers, and job seekers, not just technically accurate.
-
-The application is designed so that the user only needs to provide the core **job details: Job Title, Job Description, and optionally key Skills and Years of Experience**. All other calculations, such as category scoring, seniority estimation, and confidence calibration, are automatically handled in the background by the system. This ensures that the app remains intuitive and accessible while still leveraging the complex ensemble modeling and keyword-based logic developed during training.
-
-This design choice was intentional because requiring users to manually input detailed probabilities, category mappings, or model internals would make the system cumbersome and reduce adoption. By keeping the input simple, the tool becomes practical and ready for real-world HR and recruiting use.
-
-The deployed application provides not only primary job category predictions but also a confidence ranking for the top 5 categories, a seniority level estimation, and analytics on category distribution to give users actionable insights.
-
-The deployed application can be accessed here:
-After cloning the repository run this code in your terminal `streamlit run job_predictor_app.py`
-
-
-
-
+**Doreen Wathimu Gitari**, Data Analyst · [GitHub](https://github.com/Love-Reen)
